@@ -32,13 +32,17 @@ func NewDB(driver, sqlDriver, dsn string) (*DB, error) {
 
 // Connect establishes a database connection
 //
-//  - driver: mysql, postgres, sqlite. see migcom.DriverMySQL
-//  - sqlDriver: Affected by the driver libraries used. eg: sqlite, sqlite3; pg, pgx, postgres.
+//   - driver: mysql, postgres, sqlite. see migcom.DriverMySQL
 //
-//	DSN format:
-//	 - mysql: username:password@tcp(host:port)/dbname?charset=utf8mb4&parseTime=True&loc=Local
-//	 - postgres: host=localhost port=5432 user=username password=password dbname=dbname sslmode=disable
-//	 - sqlite: filepath
+//   - sqlDriver: Affected by the driver libraries used. eg: sqlite, sqlite3; pg, pgx, postgres.
+//
+//     DSN format:
+//
+//   - mysql: username:password@tcp(host:port)/dbname?charset=utf8mb4&parseTime=True&loc=Local
+//
+//   - postgres: host=localhost port=5432 user=username password=password dbname=dbname sslmode=disable
+//
+//   - sqlite: filepath
 func Connect(driver, sqlDriver, dsn string) (*DB, error) {
 	// get the register driver name
 	db, err := sql.Open(sqlDriver, dsn)

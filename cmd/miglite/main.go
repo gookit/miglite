@@ -9,13 +9,13 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-//
 // 需要通过:
-// go build -ldflags \
-//  "-X 'main.Version=0.0.1' -X 'main.BuildTime=2025-11-05T09:00:00Z' -X 'main.GitCommit=abc3d4efg'" \
-//  -o miglite ./cmd/miglite
-// 设置下面的信息
 //
+//	go build -ldflags \
+//	 "-X 'main.Version=0.0.1' -X 'main.BuildTime=2025-11-05T09:00:00Z' -X 'main.GitCommit=abc3d4efg'" \
+//	 -o miglite ./cmd/miglite
+//
+// 设置下面的信息
 var (
 	// Version represents the version of the application
 	Version   = "0.1.0"
@@ -25,8 +25,9 @@ var (
 )
 
 // DEV
-//  run: go run .\cmd\miglite
-//  install: go install .\cmd\miglite
+//
+//	run: go run .\cmd\miglite
+//	install: go install .\cmd\miglite
 func main() {
 	command.SetBuildInfo(Version, GoVersion, BuildTime, GitCommit)
 
