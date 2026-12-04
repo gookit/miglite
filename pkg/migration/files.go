@@ -7,7 +7,6 @@ import (
 	"os/user"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -124,20 +123,22 @@ func findMigrations(dirPath string, recursive bool) ([]*Migration, error) {
 		return migrations, err
 	}
 
-	// 以下划线开头的目录会被忽略 eg: _backup/xx.sql
-	ignorePart := "/_"
-	if runtime.GOOS == "windows" {
-		ignorePart = "\\_"
-	}
-
 	// filepath.Walk/WalkDir 会递归的遍历子目录
 	err := filepath.WalkDir(dirPath, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
 			return err
 		}
 
-		// 忽略掉 _ 开头的目录/文件
-		if strings.Contains(path, ignorePart) {
+		// 忽略掉 _ 开头的目录/文件 eg: _backup/xx.sql
+		// NOTE: 只判断名字，不能判断整个路径，否则父级目录带 _ 前缀时会漏掉全部文件
+		if path != dirPath && strings.HasPrefix(filepath.Base(path), "_") {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+
+		if d.IsDir() {
 			return nil
 		}
 

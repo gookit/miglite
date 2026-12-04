@@ -2,6 +2,7 @@ package migration
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/gookit/goutil/dump"
@@ -72,4 +73,30 @@ func TestCreateMigration(t *testing.T) {
 		assert.Eq(t, 1, len(migrations))
 		dump.P(migrations)
 	})
+}
+
+func TestFindMigrationsIgnoreUnderscorePrefix(t *testing.T) {
+	root := t.TempDir()
+
+	// the migrations dir itself is "_"-prefixed: its own files must still be found
+	migDir := filepath.Join(root, "_migrations")
+	assert.NoErr(t, os.MkdirAll(filepath.Join(migDir, "_backup"), 0755))
+	assert.NoErr(t, os.WriteFile(filepath.Join(migDir, "20260101-100000-one.sql"), []byte(fsUpDownOne), 0644))
+	assert.NoErr(t, os.WriteFile(filepath.Join(migDir, "_ignored.sql"), []byte(fsUpDownOne), 0644))
+	assert.NoErr(t, os.WriteFile(filepath.Join(migDir, "_backup", "20251231-090000-old.sql"), []byte(fsUpDownOne), 0644))
+
+	migrations, err := FindMigrations(migDir, true)
+	assert.NoErr(t, err)
+	assert.Eq(t, 1, len(migrations))
+	assert.Eq(t, "20260101-100000-one.sql", migrations[0].Version)
+
+	// an "_"-prefixed ancestor of the migrations dir must not hide the files either
+	nestedDir := filepath.Join(root, "_project", "migrations")
+	assert.NoErr(t, os.MkdirAll(nestedDir, 0755))
+	assert.NoErr(t, os.WriteFile(filepath.Join(nestedDir, "20260102-100000-two.sql"), []byte(fsUpDownTwo), 0644))
+
+	migrations, err = FindMigrations(nestedDir, true)
+	assert.NoErr(t, err)
+	assert.Eq(t, 1, len(migrations))
+	assert.Eq(t, "20260102-100000-two.sql", migrations[0].Version)
 }
