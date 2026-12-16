@@ -7,7 +7,7 @@ require (
 	github.com/gookit/goutil v0.10.0
 	github.com/gookit/miglite v1.0.0
 	github.com/lib/pq v1.12.3
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
