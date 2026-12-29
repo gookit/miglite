@@ -33,6 +33,19 @@ func TestSplitSQL2(t *testing.T) {
 			sql:  "-- keep ; here\nSELECT 1; /* keep ; here */ SELECT 2;",
 			want: []string{"-- keep ; here\nSELECT 1", "/* keep ; here */ SELECT 2"},
 		},
+		{
+			name: "trailing comment",
+			sql:  "SELECT 1; -- done",
+			want: []string{"SELECT 1"},
+		},
+		{
+			name: "standalone comments",
+			sql:  "/* before */; SELECT 1; # note\n; /* after */",
+			want: []string{"SELECT 1"},
+		},
+		{name: "comments only", sql: "-- note\n /* comment */", want: nil},
+		{name: "executable comment", sql: "/*! SET @a = 1 */;", want: []string{"/*! SET @a = 1 */"}},
+		{name: "unclosed comment", sql: "/* unfinished", want: []string{"/* unfinished"}},
 		{name: "empty statements", sql: "; SELECT 1;;", want: []string{"SELECT 1"}},
 	}
 
@@ -45,6 +58,7 @@ func TestSplitSQL2(t *testing.T) {
 
 func TestIsQuerySQL(t *testing.T) {
 	tests := map[string]bool{
+		"/*! hint */ SELECT 1":       true,
 		" SELECT 1":                  true,
 		"-- comment\nDESCRIBE users": true,
 		"/* comment */ PRAGMA info":  true,
