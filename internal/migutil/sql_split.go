@@ -50,37 +50,44 @@ func SplitSQL(input string) []string {
 				i++
 			}
 		case ';':
-			if s := strings.TrimSpace(input[start:i]); s != "" {
+			if s := strings.TrimSpace(input[start:i]); skipSQLComments(s, true) != "" {
 				out = append(out, s)
 			}
 			start = i + 1
 		}
 	}
-	if s := strings.TrimSpace(input[start:]); s != "" {
+	if s := strings.TrimSpace(input[start:]); skipSQLComments(s, true) != "" {
 		out = append(out, s)
 	}
 	return out
 }
 
-func IsQuerySQL(sqlText string) bool {
-	s := strings.ToLower(strings.TrimSpace(sqlText))
+// skipSQLComments skips ordinary leading comments without changing the SQL
+// passed to the driver. Keep executable MySQL comments and incomplete blocks.
+func skipSQLComments(s string, keepExecutable bool) string {
 	for {
 		if strings.HasPrefix(s, "--") || strings.HasPrefix(s, "#") {
 			if i := strings.IndexByte(s, '\n'); i >= 0 {
 				s = strings.TrimSpace(s[i+1:])
 				continue
 			}
-			return false
+			return ""
 		}
 		if strings.HasPrefix(s, "/*") {
+			if keepExecutable && (strings.HasPrefix(s, "/*!") || strings.HasPrefix(s, "/*M!")) {
+				return s
+			}
 			if i := strings.Index(s[2:], "*/"); i >= 0 {
 				s = strings.TrimSpace(s[i+4:])
 				continue
 			}
-			return false
 		}
-		break
+		return s
 	}
+}
+
+func IsQuerySQL(sqlText string) bool {
+	s := strings.ToLower(skipSQLComments(strings.TrimSpace(sqlText), false))
 	for _, keyword := range []string{"select", "describe", "pragma", "show"} {
 		if strings.HasPrefix(s, keyword) && (len(s) == len(keyword) || s[len(keyword)] < 'a' || s[len(keyword)] > 'z') {
 			return true
